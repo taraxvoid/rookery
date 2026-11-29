@@ -20,4 +20,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: ./.github/workflows/sync-labels-reusable.yml
+    # `$/` is GitHub's self-repository syntax (zizmor's self-repository audit
+    # requires it over `./`), not a typo.
+    uses: $/.github/workflows/sync-labels-reusable.yml
