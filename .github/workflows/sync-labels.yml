@@ -9,6 +9,7 @@ on:
     paths:
       - .github/labels.yml
       - .github/workflows/sync-labels-reusable.yml
+      - .github/workflows/sync-labels.yml
       - sync_labels.py
   workflow_dispatch:
 
@@ -19,4 +20,4 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: $/.github/workflows/sync-labels-reusable.yml
+    uses: ./.github/workflows/sync-labels-reusable.yml
