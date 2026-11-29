@@ -12,7 +12,8 @@ Source of truth: [`.github/labels.yml`](.github/labels.yml), applied to this
 repo by the sync-labels workflow on every change to `main`. Other repos don't
 copy the file: they call the reusable
 [`sync-labels-reusable.yml`](.github/workflows/sync-labels-reusable.yml) pinned
-by commit SHA, so the shared labels update only when they bump the pin:
+to a release's commit SHA with the version in a comment (Renovate bumps it), so
+the shared labels update only when they bump the pin:
 
 ```yaml
 on:
@@ -26,7 +27,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: taraxvoid/rookery/.github/workflows/sync-labels-reusable.yml@<sha>
+    uses: taraxvoid/rookery/.github/workflows/sync-labels-reusable.yml@<sha> # vX.Y.Z
     with:
       extra-labels: .github/labels-extra.yml # optional, the repo's own labels
 ```

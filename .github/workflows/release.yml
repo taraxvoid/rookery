@@ -1,0 +1,27 @@
+name: Release
+
+# Tags, GitHub releases and CHANGELOG.md via release-please; nothing is
+# published to a registry (npm-publish: false). Other repos pin rookery's
+# reusable workflows and gh-aw imports by the release commit SHA with the
+# version in a comment, so Renovate can bump them. No floating v0 tag before
+# 1.0: any 0.x minor may break callers.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write # unused with npm-publish: false, but the nested publish job declares it
+      attestations: write # same
+    uses: taraxvoid/voidflow/.github/workflows/tool-release.yml@5d3f4678685bd5dcd6567b800d43450a2210d7ca # v1.7.0
+    with:
+      release-bot-client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+      npm-publish: false
+      floating-tag: false
+    secrets:
+      release-bot-private-key: ${{ secrets.RELEASE_BOT_APP_PRIVATE_KEY }}
