@@ -156,20 +156,23 @@ files (see CONVENTIONS.md).
 
 ### Dispatch workflow
 
-[`agent-dispatch.yml`](.github/workflows/agent-dispatch.yml) runs when
-`ready-for-agent` is added. Today it's a smoke test (claim comment plus a draft PR)
-that proves the trigger end to end. It's built so issue text can't steer the agent:
+[`agent-dispatch.md`](.github/workflows/agent-dispatch.md) is a gh-aw
+workflow. It runs when `ready-for-agent` is added and hands the issue to crow
+on the Copilot engine. Other repos import the same rules from
+[`shared/agent-dispatch.md`](.github/workflows/shared/agent-dispatch.md),
+pinned to a release. [docs/agent-dispatch.md](docs/agent-dispatch.md) has the
+caller, the App setup and the full list of guards. In short:
 
 - It only runs when the person adding the label has write access **and** the
   issue's author is a repo owner, member or collaborator.
-- The prompt contains the issue number and nothing else. No title or body is
-  interpolated, and the smoke test never reads them.
-- The agent runs in `dontAsk` mode with Read and Edit on one file. It has no
-  shell, git, `gh` or network tools.
-- The side effects (claim comment, commit, push, draft PR) are fixed workflow
-  steps. They run only after a check that the agent's diff is exactly the
-  one-line change it was asked for, so nothing else it saw can leave in the PR.
-- Every action is pinned to a commit SHA, and the checkout keeps no credentials.
+- The agent sees the issue only as gh-aw's sanitized text. Its GitHub tools
+  drop anything written by people without write access.
+- The agent job's token is read-only. Every write is a safe output, which a
+  separate job applies after threat detection: one draft PR on
+  `agent/crow/*` with a size cap, no protected files (workflows,
+  CODEOWNERS, manifests), and a comment and labels on that one issue only.
+- PRs are opened as the flock's GitHub App when its secrets are set, so CI
+  runs on them. Otherwise they fall back to `GITHUB_TOKEN`.
 
 ### Digests
 

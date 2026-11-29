@@ -68,9 +68,16 @@ GitHub UI:
    `AVIARY_BOT_APP_PRIVATE_KEY`. The names follow the existing
    `RELEASE_BOT_*` convention.
 
-Each workflow then mints a token with `actions/create-github-app-token` and
-narrows it with its `permission-*` inputs. A PR-only workflow, for example,
-omits `permission-issues`. The tracking issue is taraxvoid/rookery#8.
+gh-aw workflows name the two secrets under `safe-outputs.github-app` and gh-aw
+mints a token per output, scoped to what that output needs. Hand-written
+workflows use `actions/create-github-app-token` and narrow the token with its
+`permission-*` inputs. [docs/agent-dispatch.md](../../docs/agent-dispatch.md)
+has the dispatch caller. The tracking issue is taraxvoid/rookery#8.
+
+`taraxvoid/rookery` sits outside the org, so neither the org install nor the
+org secrets reach it. It needs the App made installable on any account, or a
+second App under `taraxvoid`, plus repo-level secrets. Until then its dispatch
+PRs fall back to `GITHUB_TOKEN`.
 
 ## Runners
 
