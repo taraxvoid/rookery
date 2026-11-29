@@ -78,3 +78,28 @@ jobs:
         uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
         with:
           advanced-security: false
+
+  # gh-aw workflows: the .lock.yml is what runs, so it must match its source
+  # under the pinned compiler.
+  agentic:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compile (strict) and fail on a stale lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_AW_VERSION: v1.2.2 # renovate: datasource=github-releases depName=github/gh-aw
+        run: |
+          set -euo pipefail
+          gh extension install github/gh-aw --pin "$GH_AW_VERSION"
+          gh aw compile --strict
+          git diff --exit-code -- .github/workflows .github/aw
+          if [ -n "$(git ls-files --others --exclude-standard .github/workflows .github/aw)" ]; then
+            echo "::error::Uncommitted gh-aw output. Run 'gh aw compile --strict' and commit it."
+            exit 1
+          fi
