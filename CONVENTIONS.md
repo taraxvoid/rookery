@@ -116,9 +116,9 @@ whoever opens the PR. Branch protection decides whether that review is required.
 
 ## Credentials
 
-Agents never use a personal access token for GitHub access. Agent writes go
-through the flock's GitHub App: each flock has its own, separate from any
-release App, and records it in `flocks/<name>/flock.toml`. Workflows mint
+Agents never use a personal access token for GitHub access. Once a flock's
+GitHub App is configured, agent writes go through it: each flock has its own,
+separate from any release App, and records it in `flocks/<name>/flock.toml`. Workflows mint
 short-lived installation tokens from it, scoped per output, and the agent
 never holds one. Agent PRs opened with `GITHUB_TOKEN` instead don't trigger
 further workflows (GitHub's anti-recursion guard), so a repo without the App

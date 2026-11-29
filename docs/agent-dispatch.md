@@ -35,9 +35,10 @@ release. rookery's own caller is
 | A manual run skips the author check | Runs only on the label event; `label_command`'s added `workflow_dispatch` never activates | caller `if:` |
 | `no-agents` is ignored | `no-agents` on the issue skips the run | caller `if:` |
 | Issue text smuggles links or markup | The agent sees the issue only through gh-aw's sanitized text, which redacts links outside the allowed domains, and the prompt tells it to treat the issue as data | shared body, `steps.sanitized.outputs.text` |
-| A later comment by an outsider steers it | GitHub tools drop content from authors without write access | shared `tools.github.min-integrity: approved` |
-| The agent writes somewhere it shouldn't | The agent job's token is read-only; every write is a safe output, applied by a separate job after threat detection | gh-aw |
-| The PR touches workflows, CODEOWNERS, manifests or agent instructions | Refused outright | shared `protected-files: blocked` |
+| The agent reads the raw issue or its comments | No `issues` or `pull_requests` toolset, so no tool returns them | shared `tools.github.toolsets: [repos]` |
+| Repo content from outsiders reaches the agent | GitHub tools drop content whose author isn't an owner, member or collaborator. This goes by association, not live permission, so a read-only org member still passes | shared `tools.github.min-integrity: approved` |
+| The agent writes somewhere it shouldn't | The agent job's token is read-only; every write it asks for is a safe output, applied by a separate job after threat detection. The only other write is the fixed `claim` job's label | gh-aw |
+| The PR touches workflows, CODEOWNERS, manifests or agent instructions | Refused outright by gh-aw's list (`.github/`, CODEOWNERS, Node, Python, Go and other manifests, `AGENTS.md`). `CLAUDE.md`, `.claude/`, `Cargo.toml` and `Cargo.lock` are stripped from the patch | shared `protected-files: blocked`, `excluded-files` |
 | The PR is too big or on the wrong branch | At most 20 files and 256 KB, on `agent/crow/*` only, as a draft | shared `create-pull-request` |
 | The agent labels or comments freely | One comment, `needs-you` added, `agent-working` removed, all on the triggering issue only | shared `add-comment`, `add-labels`, `remove-labels` |
 | A run eats the budget | `max-ai-credits` per run and per day, plus a 30-minute timeout | caller |

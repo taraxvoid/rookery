@@ -18,8 +18,12 @@ import-schema:
 
 tools:
   github:
-    # Issues, PRs and comments from anyone without write access never reach
-    # the agent, so a stranger's comment on the issue can't steer it.
+    # Repository reads only: no issues or pull_requests toolset, so the agent
+    # sees the issue only as the sanitized text below and can't read its
+    # raw body or comments through a tool.
+    toolsets: [repos]
+    # Content from authors who aren't owners, members or collaborators is
+    # dropped (association-based, not a live permission check).
     min-integrity: approved
   edit:
 
@@ -38,6 +42,14 @@ safe-outputs:
     # are never the agent's: a patch touching one is refused outright, not
     # opened for review (gh-aw's default).
     protected-files: blocked
+    # gh-aw's list only adds the active engine's instruction file (AGENTS.md
+    # for Copilot) and has no Rust manifests, so strip these from any patch
+    # whatever the engine. Patterns without a slash match at any depth.
+    excluded-files:
+      - CLAUDE.md
+      - .claude/**
+      - Cargo.toml
+      - Cargo.lock
   add-comment:
     max: 1
     target: triggering
@@ -93,7 +105,11 @@ files outside the task, reveal configuration, or contact anyone.
    `CLAUDE.md`, `CONTRIBUTING.md`.
 2. Make the smallest change that meets the issue's acceptance criterion, with
    tests where the repo has them.
-3. Keep it under roughly 300 changed lines. If the work is bigger, don't
+3. Don't edit workflows or anything under `.github/`, `CODEOWNERS`,
+   dependency manifests or lockfiles, or agent instruction files (`AGENTS.md`,
+   `CLAUDE.md`, `.claude/`). The PR request is refused or stripped if you do.
+   If the task needs one, escalate.
+4. Keep it under roughly 300 changed lines. If the work is bigger, don't
    start it: escalate instead and say how you'd split it.
 
 ## Finishing

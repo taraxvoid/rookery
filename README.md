@@ -166,9 +166,11 @@ caller, the App setup and the full list of guards. In short:
 - It only runs when the person adding the label has write access **and** the
   issue's author is a repo owner, member or collaborator.
 - The agent sees the issue only as gh-aw's sanitized text. Its GitHub tools
-  drop anything written by people without write access.
-- The agent job's token is read-only. Every write is a safe output, which a
-  separate job applies after threat detection: one draft PR on
+  read the repository only, and drop content whose author isn't an owner,
+  member or collaborator.
+- The agent job's token is read-only. Every write the agent asks for is a safe
+  output, which a separate job applies after threat detection (the only other
+  write is a fixed job adding `agent-working`): one draft PR on
   `agent/crow/*` with a size cap, no protected files (workflows,
   CODEOWNERS, manifests), and a comment and labels on that one issue only.
 - PRs are opened as the flock's GitHub App when its secrets are set, so CI
