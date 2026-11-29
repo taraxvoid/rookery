@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/taraxvoid/rookery/compare/v0.4.0...v0.5.0) (2026-11-29)
+
+
+### Features
+
+* **dispatch:** gh-aw agent dispatch with an importable shared component ([#39](https://github.com/taraxvoid/rookery/issues/39)) ([88184d3](https://github.com/taraxvoid/rookery/commit/88184d3d7e985938e50a9f5770d551dfff7714db))
+
 ## [0.4.0](https://github.com/taraxvoid/rookery/compare/v0.3.0...v0.4.0) (2026-11-29)
 
 
