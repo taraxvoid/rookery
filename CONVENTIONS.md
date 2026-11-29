@@ -18,7 +18,7 @@ by commit SHA, so the shared labels update only when they bump the pin:
 on:
   push:
     branches: [main]
-    paths: [.github/labels-extra.yml]
+    paths: [.github/workflows/sync-labels.yml, .github/labels-extra.yml] # the pin bump re-syncs
   workflow_dispatch:
 permissions: {}
 jobs:
