@@ -64,9 +64,8 @@ GitHub UI:
 4. "Only on this account"; install it on the `ravenflight` org with **All
    repositories**.
 5. Generate a private key and keep it out of chat and screen shares.
-6. Add org-level secrets `AVIARY_BOT_CLIENT_ID` and
-   `AVIARY_BOT_APP_PRIVATE_KEY`. The names follow the existing
-   `RELEASE_BOT_*` convention.
+6. Add org-level variable `AVIARY_BOT_CLIENT_ID` and secret
+   `AVIARY_BOT_APP_PRIVATE_KEY`. 
 
 gh-aw workflows name the two secrets under `safe-outputs.github-app` and gh-aw
 mints a token per output, scoped to what that output needs. Hand-written
