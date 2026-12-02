@@ -19,6 +19,6 @@ label = "rookery"
 # Separate from ravenflight-releases (release-please's App) so a bug in an
 # agent workflow can't reach anything the release token can, and vice versa.
 name = "ravenflight-aviary"
-client_id_secret = "AVIARY_BOT_CLIENT_ID"
+client_id_variable = "AVIARY_BOT_CLIENT_ID"
 private_key_secret = "AVIARY_BOT_APP_PRIVATE_KEY"
-status = "planned"
+status = "live"

@@ -51,7 +51,7 @@ LINK_CHECK_SKIP = (ROOT / "docs" / "plans", ROOT / "docs" / "decisions")
 # can't silently drop a setting.
 FLOCK_KEYS = {"name": (str, True), "operator": (str, True), "repos": (list, True), "runners": (dict, False), "github_app": (dict, False)}
 FLOCK_RUNNER_KEYS = {"self_hosted": bool, "label": str}
-FLOCK_APP_KEYS = {"name": str, "client_id_secret": str, "private_key_secret": str, "status": str}
+FLOCK_APP_KEYS = {"name": str, "client_id_variable": str, "private_key_secret": str, "status": str}
 _REPO_SLUG = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 # Backtick spans and link targets that look like a path this repo owns.
 _REPO_TOP_LEVEL = ("agents/", "nest/", "roost/", "skills/", "tests/", "flocks/", "docs/", ".github/", "../")
