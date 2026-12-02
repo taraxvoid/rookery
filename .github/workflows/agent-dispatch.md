@@ -42,10 +42,11 @@ max-ai-credits: 200
 max-daily-ai-credits: 600
 
 safe-outputs:
-  # The flock's App (flocks/<name>/flock.toml). Until its secrets exist,
+  # The flock's App (flocks/<name>/flock.toml). The client ID isn't secret,
+  # so it's a variable; the private key is a secret. Until both exist,
   # writes fall back to GITHUB_TOKEN and the PR won't trigger CI.
   github-app:
-    client-id: ${{ secrets.AVIARY_BOT_CLIENT_ID }}
+    client-id: ${{ vars.AVIARY_BOT_CLIENT_ID }}
     private-key: ${{ secrets.AVIARY_BOT_APP_PRIVATE_KEY }}
     ignore-if-missing: true
 ---

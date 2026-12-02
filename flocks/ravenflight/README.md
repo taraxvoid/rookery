@@ -51,32 +51,37 @@ PostHog, logs) is still open in taraxvoid/rookery#7.
 
 ## GitHub App
 
-`ravenflight-aviary` is planned and not created yet. It's a separate App from
+`ravenflight-aviary` (App ID 6028648) is live. It's a separate App from
 `ravenflight-releases`, the App release-please mints tokens from, so the two
-credentials sit in separate trust domains. Setup needs an org owner in the
-GitHub UI:
+credentials sit in separate trust domains. It was created under the
+`ravenflight` org and can be installed on any account, so `taraxvoid` repos
+can use it too. Today it's installed on `taraxvoid/voidlife` only, with the
+client ID as that repo's `AVIARY_BOT_CLIENT_ID` variable and the private key
+as its `AVIARY_BOT_APP_PRIVATE_KEY` secret.
+
+Setup, for reference (needs an org owner in the GitHub UI):
 
 1. Org Settings → Developer settings → GitHub Apps → New GitHub App, named
    `ravenflight-aviary`.
 2. Webhook **off**: the App only mints installation tokens inside workflows.
 3. Repository permissions: Contents, Pull requests and Issues, each read and
    write (Metadata read-only is added automatically).
-4. "Only on this account"; install it on the `ravenflight` org with **All
-   repositories**.
+4. "Any account", so repos outside the org can install it; install it on the
+   repos that run agents.
 5. Generate a private key and keep it out of chat and screen shares.
-6. Add org-level variable `AVIARY_BOT_CLIENT_ID` and secret
-   `AVIARY_BOT_APP_PRIVATE_KEY`. 
+6. Add the variable `AVIARY_BOT_CLIENT_ID` and the secret
+   `AVIARY_BOT_APP_PRIVATE_KEY`: org-level for org repos, repo-level
+   elsewhere.
 
-gh-aw workflows name the two secrets under `safe-outputs.github-app` and gh-aw
+gh-aw workflows name the variable and secret under `safe-outputs.github-app` and gh-aw
 mints a token per output, scoped to what that output needs. Hand-written
 workflows use `actions/create-github-app-token` and narrow the token with its
 `permission-*` inputs. [docs/agent-dispatch.md](../../docs/agent-dispatch.md)
 has the dispatch caller. The tracking issue is taraxvoid/rookery#8.
 
-`taraxvoid/rookery` sits outside the org, so neither the org install nor the
-org secrets reach it. It needs the App made installable on any account, or a
-second App under `taraxvoid`, plus repo-level secrets. Until then its dispatch
-PRs fall back to `GITHUB_TOKEN`.
+`taraxvoid/rookery` sits outside the org, so org-level settings don't reach
+it. It needs the App installed on it plus the repo-level variable and secret.
+Until then its dispatch PRs fall back to `GITHUB_TOKEN`.
 
 ## Runners
 
