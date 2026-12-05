@@ -12,6 +12,6 @@ self_hosted = false
 
 [github_app]
 name = "your-org-agents"
-client_id_secret = "AGENTS_BOT_CLIENT_ID"
+client_id_variable = "AGENTS_BOT_CLIENT_ID"
 private_key_secret = "AGENTS_BOT_APP_PRIVATE_KEY"
 status = "planned"

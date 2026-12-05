@@ -109,7 +109,7 @@ max-daily-ai-credits: 600
 
 safe-outputs:
   github-app:
-    client-id: ${{ secrets.AGENTS_BOT_CLIENT_ID }}
+    client-id: ${{ vars.AGENTS_BOT_CLIENT_ID }}
     private-key: ${{ secrets.AGENTS_BOT_APP_PRIVATE_KEY }}
     ignore-if-missing: true
 ---
@@ -121,7 +121,9 @@ Then:
 
 1. Pin `<sha>` to a rookery release commit and put its tag in the comment, as
    for the label sync.
-2. Use the secret names from your flock's `flock.toml` `[github_app]` table.
+2. Use the variable and secret names from your flock's `flock.toml`
+   `[github_app]` table: the client ID is a variable (`vars.`), the private
+   key a secret (`secrets.`).
 3. Run `gh aw compile --strict` and commit the `.lock.yml` along with
    `.github/aw/`, which holds the cached import and gh-aw's action pins.
 4. Optional: pass `with: {max-patch-files: N, max-patch-size: KB}` on the
@@ -149,8 +151,9 @@ is the worked example.
    account.
 5. Install it on the repos in `flock.toml`, or on all repositories.
 6. Generate a private key and keep it out of chat and screen shares.
-7. Add the client ID and private key as Actions secrets, named as in
-   `flock.toml`. Org secrets only reach the org's own repos.
+7. Add the client ID as an Actions variable and the private key as an
+   Actions secret, named as in `flock.toml`. A client ID isn't secret. Org
+   variables and secrets only reach the org's own repos.
 8. Set `status = "live"` in `flock.toml`.
 
 gh-aw mints a short-lived installation token in the `safe_outputs` job and

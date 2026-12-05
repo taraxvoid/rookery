@@ -41,7 +41,7 @@ publish. Keep the same layout so the validator can check it.
 | `runners.self_hosted` | bool | no | Run jobs on self-hosted runners instead of GitHub-hosted ones |
 | `runners.label` | string | no | Runner label used when `self_hosted` is true |
 | `github_app.name` | string | no | The App agent PRs and issues are opened as |
-| `github_app.client_id_secret` | string | no | Name of the Actions secret holding the App's client ID |
+| `github_app.client_id_variable` | string | no | Name of the Actions variable holding the App's client ID (not secret) |
 | `github_app.private_key_secret` | string | no | Name of the Actions secret holding its private key |
 | `github_app.status` | string | no | `planned` or `live` |
 
