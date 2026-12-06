@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/taraxvoid/rookery/compare/v0.5.0...v0.6.0) (2026-12-06)
+
+
+### Features
+
+* **flocks:** ravenflight-aviary is live; App client IDs are variables ([#45](https://github.com/taraxvoid/rookery/issues/45)) ([ad54cec](https://github.com/taraxvoid/rookery/commit/ad54cec303f83a38bda0164052f4c4030b803869)), closes [#8](https://github.com/taraxvoid/rookery/issues/8)
+
 ## [0.5.0](https://github.com/taraxvoid/rookery/compare/v0.4.0...v0.5.0) (2026-11-29)
 
 
