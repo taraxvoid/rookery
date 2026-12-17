@@ -58,6 +58,23 @@ workflows (dependency review, for one) reuse them rather than adding a second
 label for the same state. When a label is renamed, `labels.yml` records its
 old name under `was:` and the sync renames it in place, so open issues keep it.
 
+### Triage labels
+
+Four labels say where an open issue stands, so a backlog sweep can tell live
+work from waiting work and from polish without rereading every thread. An
+issue carries at most one; an unlabeled one is live work.
+
+| Label | Meaning | Leaves when |
+|---|---|---|
+| `tracking` | Umbrella for several issues or PRs (a roadmap, a cutover). | Its parts close. |
+| `parked` | Real, but waiting on a named trigger: an upstream release, a pilot, another issue. A comment names it. | The trigger fires; drop the label and it is live again. |
+| `research` | A spike or investigation. | A findings comment, then close (or file the work it found). |
+| `nice-to-have` | Real but low value. | It gets done in passing, or a sweep closes it as not planned. |
+
+Kind comes from GitHub's default `bug`, `enhancement` and `documentation`,
+which every repo already has; rookery doesn't redefine them. Closing as not
+planned needs no label (GitHub's close reason records it).
+
 ## What makes an issue `ready-for-agent`
 
 Add the label (or file with the **Agent-ready task** issue template, which adds
