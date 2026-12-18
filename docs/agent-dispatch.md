@@ -71,7 +71,10 @@ Prerequisites:
 - Optional: the flock's GitHub App (next section). Without it, PRs are opened
   as `github-actions[bot]` and don't trigger CI.
 
-Add `.github/workflows/agent-dispatch.md`:
+Add `.github/workflows/agent-dispatch.md`. The model is `claude-sonnet-5.5`
+because Copilot's GPT models are `/responses`-only and return 502 under
+gh-aw (taraxvoid/voidlife#70, #71); taraxvoid/rookery#53 replaces the
+Copilot engine.
 
 ```markdown
 ---
@@ -96,7 +99,7 @@ imports:
 
 engine:
   id: copilot
-  model: gpt-6.1-sol
+  model: claude-sonnet-5.5
 
 concurrency:
   group: agent-dispatch-${{ github.event.issue.number }}

@@ -30,7 +30,10 @@ imports:
 
 engine:
   id: copilot
-  model: gpt-6.1-sol
+  # Copilot's GPT models are /responses-only and return 502 under gh-aw
+  # (taraxvoid/voidlife#70, #71), so crow runs on Claude over Copilot until
+  # taraxvoid/rookery#53 moves dispatch off Copilot.
+  model: claude-sonnet-5.5
 
 concurrency:
   group: agent-dispatch-${{ github.event.issue.number }}
