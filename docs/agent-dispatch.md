@@ -25,6 +25,14 @@ release. rookery's own caller is
      on `agent/crow/<issue>-<slug>`, labeled `agent-authored` and `in-review`;
    - a comment saying what it's stuck on, plus `needs-you`.
    Either way it removes `agent-working`.
+6. The `ledger` job writes one decision record: a neutral check run named
+   `agent-ledger` whose `output.text` is a JSON object (verdict
+   `pr-opened`, `needs-you` or `none`, PR, head SHA, engine, model, AI
+   credits, run id and the pinned rookery import). It goes on the PR's head,
+   or on the run's commit when there is no PR. An outcome collector reads
+   these later to compare engines and models (taraxvoid/voidflow#588). gh-aw
+   runs this job only when threat detection passed, so a run stopped by
+   detection leaves no record.
 
 ## What guards what
 
@@ -41,6 +49,7 @@ release. rookery's own caller is
 | The PR touches workflows, CODEOWNERS, manifests or agent instructions | Refused outright by gh-aw's list (`.github/`, CODEOWNERS, Node, Python, Go and other manifests, `AGENTS.md`). `CLAUDE.md`, `.claude/`, `Cargo.toml` and `Cargo.lock` are stripped from the patch | shared `protected-files: blocked`, `excluded-files` |
 | The PR is too big or on the wrong branch | At most 20 files and 256 KB, on `agent/crow/*` only, as a draft | shared `create-pull-request` |
 | The agent labels or comments freely | One comment, `needs-you` added, `agent-working` removed, all on the triggering issue only | shared `add-comment`, `add-labels`, `remove-labels` |
+| A decision goes unrecorded, or the agent writes its own record | The fixed `ledger` job writes the `agent-ledger` check run with `checks: write` and read-only access otherwise; the agent has no checks permission | shared `jobs.ledger` |
 | A run eats the budget | `max-ai-credits` per run and per day, plus a 30-minute timeout | caller |
 
 The gates sit in the caller because gh-aw only lets a workflow declare its own

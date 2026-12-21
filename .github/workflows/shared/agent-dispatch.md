@@ -77,6 +77,79 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.issue.number }}
         run: gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label agent-working
+
+  # The decision ledger (Detect loop spec, taraxvoid/voidflow#588): one
+  # record per run, written by this fixed job, never by the agent. The
+  # record is a neutral check run named agent-ledger whose output.text is
+  # one JSON object; an outcome collector reads it later. It finds crow's
+  # PR by branch name, since gh-aw's created_pr_number output is internal.
+  ledger:
+    needs: [activation, agent, safe_outputs]
+    if: always() && needs.agent.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: write
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Write the agent-ledger record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_SHA: ${{ github.sha }}
+          ENGINE: ${{ needs.activation.outputs.engine_id }}
+          MODEL: ${{ needs.agent.outputs.model }}
+          AIC: ${{ needs.agent.outputs.aic }}
+          AGENT_RESULT: ${{ needs.agent.result }}
+          SAFE_OUTPUTS_RESULT: ${{ needs.safe_outputs.result }}
+          WORKFLOW_PATH: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+          repo=$GITHUB_REPOSITORY
+          started=$(gh api "repos/$repo/actions/runs/$RUN_ID" --jq .run_started_at)
+          # crow's PR, opened by this run: branch agent/crow/<issue>-*, created after the run started
+          pr_json=$(gh api "repos/$repo/pulls?state=all&sort=created&direction=desc&per_page=50" \
+            --jq "[.[] | select((.head.ref | startswith(\"agent/crow/$ISSUE-\")) and .created_at >= \"$started\")][0] // empty")
+          labels=$(gh api "repos/$repo/issues/$ISSUE" --jq '[.labels[].name]')
+          if [ -n "$pr_json" ]; then
+            verdict="pr-opened"
+            pr=$(jq -r .number <<<"$pr_json")
+            head_sha=$(jq -r .head.sha <<<"$pr_json")
+          elif jq -e 'index("needs-you")' <<<"$labels" >/dev/null; then
+            verdict="needs-you"; pr=null; head_sha=$RUN_SHA
+          else
+            verdict="none"; pr=null; head_sha=$RUN_SHA
+          fi
+          # The rookery import this run used, from the caller's compiled lock at the run's commit
+          lock=${WORKFLOW_PATH#"$repo/"}; lock=${lock%%@*}
+          case $lock in *.md) lock=${lock%.md}.lock.yml ;; esac
+          prompt_ref=$(gh api "repos/$repo/contents/$lock?ref=$RUN_SHA" -H 'Accept: application/vnd.github.raw' \
+            | grep -oE 'rookery/\.github/workflows/shared/agent-dispatch\.md@[0-9a-f]{40}' | head -1 || true)
+          # rookery's own caller imports the component locally, at the run's commit
+          if [ -z "$prompt_ref" ] && [ "$repo" = taraxvoid/rookery ]; then prompt_ref="taraxvoid/rookery@$RUN_SHA"; fi
+          record=$(jq -cn \
+            --arg repo "$repo" --argjson issue "$ISSUE" --argjson pr "$pr" --arg head_sha "$head_sha" \
+            --arg verdict "$verdict" --arg engine "$ENGINE" --arg model "$MODEL" --arg aic "$AIC" \
+            --argjson run_id "$RUN_ID" --arg prompt_ref "$prompt_ref" \
+            --arg agent "$AGENT_RESULT" --arg safe_outputs "$SAFE_OUTPUTS_RESULT" \
+            '{schema: 2, kind: "dispatch", repo: $repo, issue: $issue, pr: $pr, head_sha: $head_sha,
+              verdict: $verdict, persona: "crow",
+              engine: (if $engine == "" then null else $engine end),
+              model: (if $model == "" then null else $model end),
+              route: null,
+              ai_credits: ($aic | tonumber? // null),
+              run_id: $run_id,
+              prompt_ref: (if $prompt_ref == "" then null else $prompt_ref end),
+              jobs: {agent: $agent, safe_outputs: $safe_outputs},
+              at: (now | todate)}')
+          jq -n --arg sha "$head_sha" --arg title "crow: $verdict" --arg text "$record" \
+            --arg summary "Decision ledger record for issue #$ISSUE (run $RUN_ID). Read by the outcome collector; changes nothing." \
+            '{name: "agent-ledger", head_sha: $sha, status: "completed", conclusion: "neutral",
+              output: {title: $title, summary: $summary, text: $text}}' \
+            | gh api "repos/$repo/check-runs" --input - --jq .html_url
 ---
 
 # Agent dispatch (crow)
