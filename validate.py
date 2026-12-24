@@ -64,10 +64,11 @@ _REPO_SLUG = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 _REPO_TOP_LEVEL = ("agents/", "nest/", "roost/", "skills/", "tests/", "flocks/", "docs/", ".github/", "../")
 _PATH_LIKE = re.compile(r"`([^`\s]+/[^`\s]+)`|\]\(([^)\s]+)\)")
 REQUIRED_FIELDS = ("name", "tier", "description", "model")
-DISALLOWED_FOR_READONLY = ("Edit", "Write", "NotebookEdit", "Task")
+# Agent is the subagent tool's current name, Task its old one; both dispatch.
+DISALLOWED_FOR_READONLY = ("Edit", "Write", "NotebookEdit", "Agent", "Task")
 EXPLICIT_ONLY_PREFIX = "Invoke only by name"
-# Allow rules that would hand an agent a whole command family.
-TOO_BROAD_ALLOW = ("Bash", "Bash(*)", "Bash(git *)", "Bash(git*)", "Bash(gh *)", "Bash(gh*)", "Bash(git push *)", "Bash(gh api *)")
+# Command families no allow rule may cover whole. See is_too_broad.
+BROAD_FAMILIES = ("git", "gh", "git push", "gh api")
 # Deny rules the safe-git policy depends on. Removing one fails CI.
 REQUIRED_DENY = (
     "Bash(git push --force*)",
@@ -174,6 +175,21 @@ def check_file(path: Path) -> list[str]:
     return errors
 
 
+def is_too_broad(rule: str) -> bool:
+    """True when an allow rule covers all of a BROAD_FAMILIES command.
+
+    Compares what comes before the first wildcard, so `git push *`,
+    `git push*`, `git push:*` and `git pu*` all count as the same family.
+    """
+    if rule == "Bash":
+        return True
+    match = re.fullmatch(r"Bash\((.*)\)", rule)
+    if not match or "*" not in match.group(1):
+        return False
+    prefix = match.group(1).split("*", 1)[0].rstrip(" :")
+    return any(family.startswith(prefix) for family in BROAD_FAMILIES)
+
+
 def check_claude_settings(path: Path) -> list[str]:
     try:
         permissions = json.loads(path.read_text()).get("permissions", {})
@@ -183,7 +199,7 @@ def check_claude_settings(path: Path) -> list[str]:
     errors = []
     allow, deny = permissions.get("allow", []), set(permissions.get("deny", []))
     for rule in allow:
-        if rule in TOO_BROAD_ALLOW:
+        if is_too_broad(rule):
             errors.append(f"claude/{path.name}: allow rule {rule!r} grants a whole command family")
     for rule in REQUIRED_DENY:
         if rule not in deny:
