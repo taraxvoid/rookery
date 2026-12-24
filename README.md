@@ -101,7 +101,7 @@ unattended (taraxvoid/rookery#14). Until then, tier 3 is the operator.
 | Tier-0 birds can't edit, run shell, dispatch or write anywhere | Each persona's Claude Code `tools:` line (no `Bash`, `Edit`, `Write`, `NotebookEdit` or `Task`), held there by `validate.py`. Unattended runs move to gh-aw: a read-only token, writes only through safe outputs ([0002](docs/decisions/0002-claude-copilot-gh-aw.md)) |
 | Scanners for a tier-0 bird (finch's `gitleaks`, `grype`) | They run in CI or a workflow step, never as the bird. Today only `gitleaks` runs (in `nest-validate.yml`); finch reading scanner output waits on its gh-aw workflow ([0002](docs/decisions/0002-claude-copilot-gh-aw.md)) |
 | Agents only run safe git commands | [`nest/claude/settings.json`](nest/claude/settings.json): an allowlist of git and `gh` commands plus deny rules for history rewrites, force pushes, pushes to `main`, hook bypasses and config changes. Run headless with `--permission-mode dontAsk` and anything off the list is refused |
-| Unattended runs never wait on a prompt or write outside the working directories | [`nest/claude/unattended.json`](nest/claude/unattended.json), passed with `--settings` by [`scripts/run-digest.sh`](scripts/run-digest.sh), which refuses Claude Code older than 2.1.321. The write block covers `Write`, `Edit` and `NotebookEdit`, not shell commands |
+| Unattended runs never wait on a prompt or write outside the working directories | [`nest/claude/unattended.json`](nest/claude/unattended.json), passed by [`scripts/claude-unattended.sh`](scripts/claude-unattended.sh), which refuses Claude Code older than 2.1.321. The write block covers `Write`, `Edit` and `NotebookEdit`, not shell commands |
 | Model choice and spend per tier | Claude subagent `model:` per persona; gh-aw `engine.model` and `max-ai-credits` per workflow; vendor limits, see [Spend](#spend) |
 | Persona prose and enforcement agree | [`validate.py`](validate.py), run in CI |
 | `main` | Branch protection on the target repo, independent of anything here |
@@ -205,11 +205,13 @@ before starting.
 - **Claude Code**: symlink `~/.claude/agents` to `agents/` (user scope, so every
   project sees the personas). Merge `nest/claude/settings.json` into the target
   repo's `.claude/settings.json` or pass it with `--settings`.
-- **Unattended runs**: pass `nest/claude/unattended.json` with `--settings`.
-  Don't merge it into a repo's `.claude/settings.json`: Claude Code ignores
-  `denyInsteadOfPrompting` there, and `blockWritesOutsideWorkingDirectories`
-  removes `EnterWorktree` from every attended session in that repo. A bird that
-  needs a scratch path outside the project gets it with `--add-dir`.
+- **Unattended runs**: start them with `scripts/claude-unattended.sh`, which
+  takes the same arguments as `claude`, checks its version and passes
+  `nest/claude/unattended.json`. Don't merge that file into a repo's
+  `.claude/settings.json`: Claude Code ignores `denyInsteadOfPrompting` there,
+  and `blockWritesOutsideWorkingDirectories` removes `EnterWorktree` from every
+  attended session in that repo. A bird that needs a scratch path outside the
+  project gets it with `--add-dir`.
 - **Checks**: `python3 validate.py` and `python3 -m unittest discover -s tests`.
   Both are stdlib only.
 

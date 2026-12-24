@@ -6,6 +6,8 @@ Stdlib only:
 
 import importlib.util
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -48,19 +50,11 @@ class SafeGitPolicy(unittest.TestCase):
 
 
 class UnattendedRuns(unittest.TestCase):
-    SCRIPT = (validate.SCRIPTS_DIR / "run-digest.sh").read_text()
-
     def settings_errors(self, permissions: dict) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "unattended.json"
             path.write_text(json.dumps({"permissions": permissions}))
             return validate.check_unattended_settings(path)
-
-    def script_errors(self, text: str) -> list[str]:
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "run.sh"
-            path.write_text(text)
-            return validate.check_unattended_script(path)
 
     def test_missing_or_false_key_fails(self):
         good = {key: True for key in validate.REQUIRED_UNATTENDED}
@@ -70,26 +64,47 @@ class UnattendedRuns(unittest.TestCase):
                 with self.subTest(key=key, bad=bad):
                     self.assertTrue(any(key in e for e in self.settings_errors(bad)))
 
-    def test_shipped_script_passes(self):
-        self.assertEqual(self.script_errors(self.SCRIPT), [])
+    def launch(self, version: str) -> subprocess.CompletedProcess:
+        """Run the launcher with a stub claude that reports `version` and echoes its arguments."""
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "claude"
+            stub.write_text(
+                "#!/bin/sh\n"
+                f'if [ "$1" = --version ]; then echo "{version} (Claude Code)"; exit; fi\n'
+                "printf '%s\\n' \"$@\"\n"
+            )
+            stub.chmod(0o755)
+            env = dict(os.environ, PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}")
+            return subprocess.run(
+                [str(validate.UNATTENDED_LAUNCHER), "--agent", "owl", "-p", "two words"],
+                env=env, capture_output=True, text=True, check=False,
+            )
 
-    def test_each_run_needs_the_settings(self):
-        flag = '  --settings "$settings" \\\n'
-        self.assertEqual(self.SCRIPT.count(flag), 2)
-        first = self.SCRIPT.replace(flag, "", 1)
-        head, _, tail = self.SCRIPT.rpartition(flag)
-        for text in (first, head + tail):
-            self.assertTrue(any("--settings" in e for e in self.script_errors(text)))
+    def test_launcher_refuses_old_versions(self):
+        for version in ("2.1.320", "2.1.99", "1.9.999", ""):
+            with self.subTest(version=version):
+                result = self.launch(version)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
 
-    def test_version_floor(self):
-        for floor in ("2.1.320", "2.0.999", ""):
-            with self.subTest(floor=floor):
-                text = self.SCRIPT.replace('min_claude="2.1.321"', f'min_claude="{floor}"')
-                self.assertTrue(any("min_claude" in e for e in self.script_errors(text)))
-        self.assertEqual(self.script_errors(self.SCRIPT.replace("2.1.321", "2.2.0")), [])
+    def test_launcher_passes_the_settings_and_arguments(self):
+        for version in ("2.1.321", "2.1.1000", "2.10.0"):
+            with self.subTest(version=version):
+                result = self.launch(version)
+                self.assertEqual(
+                    result.stdout.splitlines(),
+                    ["--settings", str(validate.UNATTENDED_SETTINGS), "--agent", "owl", "-p", "two words"],
+                )
 
-    def test_script_without_claude_is_ignored(self):
-        self.assertEqual(self.script_errors("#!/bin/sh\n# run claude here\necho claude\n"), [])
+    def test_scripts_must_use_the_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run.sh"
+            for line in ("claude -p hi", "exec claude -p hi", 'x="$(claude -p hi)"', "A=1 claude -p hi", "true && claude"):
+                with self.subTest(line=line):
+                    path.write_text(f"#!/bin/sh\n{line}\n")
+                    self.assertTrue(validate.check_script(path))
+            path.write_text("# claude\nscripts/claude-unattended.sh -p hi\ncat nest/claude/unattended.json\n")
+            self.assertEqual(validate.check_script(path), [])
 
 
 class DocLinks(unittest.TestCase):
