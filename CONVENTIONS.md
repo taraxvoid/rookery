@@ -49,6 +49,7 @@ breaking change.
 | `low-risk` | Judged low risk by a reviewer; merges once required checks pass. | PRs |
 | `agent-authored` | Opened by an agent, whatever credentials it ran under. | Issues, PRs |
 | `from-digest` | Filed by a crow from a tier-0 digest, not by a human. Never auto-promoted to `ready-for-agent`. | Issues |
+| `from-research` | Filed by voidlife's research chore from an act entry, not by a human. Never auto-promoted to `ready-for-agent`. | Issues |
 
 Names are lowercase words joined by hyphens, so they read plainly in a label
 list and never need quoting in a shell command or a permission pattern.

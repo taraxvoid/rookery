@@ -53,6 +53,10 @@
   color: "BFD4F2"
   description: "Filed by a crow from a tier-0 digest. Never auto-promoted to ready-for-agent."
 
+- name: "from-research"
+  color: "BFD4F2"
+  description: "Filed by the research chore from an act entry. Never auto-promoted to ready-for-agent."
+
 - name: "dependencies"
   color: "0366D6"
   description: "Dependency updates"
