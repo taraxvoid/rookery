@@ -47,6 +47,51 @@ class SafeGitPolicy(unittest.TestCase):
                 self.assertTrue(errors_for({"permissions": perms}))
 
 
+class UnattendedRuns(unittest.TestCase):
+    SCRIPT = (validate.SCRIPTS_DIR / "run-digest.sh").read_text()
+
+    def settings_errors(self, permissions: dict) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unattended.json"
+            path.write_text(json.dumps({"permissions": permissions}))
+            return validate.check_unattended_settings(path)
+
+    def script_errors(self, text: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run.sh"
+            path.write_text(text)
+            return validate.check_unattended_script(path)
+
+    def test_missing_or_false_key_fails(self):
+        good = {key: True for key in validate.REQUIRED_UNATTENDED}
+        self.assertEqual(self.settings_errors(good), [])
+        for key in good:
+            for bad in ({k: v for k, v in good.items() if k != key}, dict(good, **{key: False})):
+                with self.subTest(key=key, bad=bad):
+                    self.assertTrue(any(key in e for e in self.settings_errors(bad)))
+
+    def test_shipped_script_passes(self):
+        self.assertEqual(self.script_errors(self.SCRIPT), [])
+
+    def test_each_run_needs_the_settings(self):
+        flag = '  --settings "$settings" \\\n'
+        self.assertEqual(self.SCRIPT.count(flag), 2)
+        first = self.SCRIPT.replace(flag, "", 1)
+        head, _, tail = self.SCRIPT.rpartition(flag)
+        for text in (first, head + tail):
+            self.assertTrue(any("--settings" in e for e in self.script_errors(text)))
+
+    def test_version_floor(self):
+        for floor in ("2.1.320", "2.0.999", ""):
+            with self.subTest(floor=floor):
+                text = self.SCRIPT.replace('min_claude="2.1.321"', f'min_claude="{floor}"')
+                self.assertTrue(any("min_claude" in e for e in self.script_errors(text)))
+        self.assertEqual(self.script_errors(self.SCRIPT.replace("2.1.321", "2.2.0")), [])
+
+    def test_script_without_claude_is_ignored(self):
+        self.assertEqual(self.script_errors("#!/bin/sh\n# run claude here\necho claude\n"), [])
+
+
 class DocLinks(unittest.TestCase):
     def check(self, text: str) -> list[str]:
         with tempfile.NamedTemporaryFile("w", suffix=".md", dir=validate.ROOT / "tests", delete=False) as f:
