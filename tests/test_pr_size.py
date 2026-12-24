@@ -1,5 +1,5 @@
 import os
-import subprocess
+import subprocess  # nosec B404: runs git and this repo's script
 import sys
 import tempfile
 import unittest
@@ -38,7 +38,7 @@ class Check(unittest.TestCase):
         self.commit({"app.py": 1, ".gitattributes": "gen/* linguist-generated=true\n"})
 
     def git(self, *args):
-        subprocess.run(["git", *args], cwd=self.repo, env=self.env, check=True, capture_output=True)
+        subprocess.run(["git", *args], cwd=self.repo, env=self.env, check=True, capture_output=True)  # nosec B603, B607: no shell
 
     def commit(self, files):
         for name, content in files.items():
@@ -49,7 +49,7 @@ class Check(unittest.TestCase):
         self.git("commit", "-qm", "c")
 
     def check(self, *args, limit=10):
-        return subprocess.run(
+        return subprocess.run(  # nosec B603: no shell, fixed script
             [sys.executable, str(ROOT / "pr_size.py"), "--base", "HEAD^1", "--head", "HEAD", "--limit", str(limit), *args],
             cwd=self.repo, env=self.env, capture_output=True, text=True,
         )

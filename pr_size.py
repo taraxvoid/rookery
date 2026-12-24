@@ -11,7 +11,7 @@ Stdlib only. Needs git 2.41+ (`check-attr --source` with a commit).
 """
 
 import argparse
-import subprocess
+import subprocess  # nosec B404: runs git only
 import sys
 from pathlib import PurePosixPath
 
@@ -36,7 +36,8 @@ TOP = 10
 
 
 def git(*args: str, stdin: str | None = None) -> str:
-    return subprocess.run(["git", *args], input=stdin, capture_output=True, text=True, check=True).stdout
+    result = subprocess.run(["git", *args], input=stdin, capture_output=True, text=True, check=True)  # nosec B603, B607: no shell
+    return result.stdout
 
 
 def parse_numstat(out: str) -> dict[str, int]:
