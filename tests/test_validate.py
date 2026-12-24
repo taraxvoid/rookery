@@ -6,6 +6,8 @@ Stdlib only:
 
 import importlib.util
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,6 +47,64 @@ class SafeGitPolicy(unittest.TestCase):
             with self.subTest(rule=rule):
                 perms = dict(SETTINGS["permissions"], allow=SETTINGS["permissions"]["allow"] + [rule])
                 self.assertTrue(errors_for({"permissions": perms}))
+
+
+class UnattendedRuns(unittest.TestCase):
+    def settings_errors(self, permissions: dict) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unattended.json"
+            path.write_text(json.dumps({"permissions": permissions}))
+            return validate.check_unattended_settings(path)
+
+    def test_missing_or_false_key_fails(self):
+        good = {key: True for key in validate.REQUIRED_UNATTENDED}
+        self.assertEqual(self.settings_errors(good), [])
+        for key in good:
+            for bad in ({k: v for k, v in good.items() if k != key}, dict(good, **{key: False})):
+                with self.subTest(key=key, bad=bad):
+                    self.assertTrue(any(key in e for e in self.settings_errors(bad)))
+
+    def launch(self, version: str) -> subprocess.CompletedProcess:
+        """Run the launcher with a stub claude that reports `version` and echoes its arguments."""
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "claude"
+            stub.write_text(
+                "#!/bin/sh\n"
+                f'if [ "$1" = --version ]; then echo "{version} (Claude Code)"; exit; fi\n'
+                "printf '%s\\n' \"$@\"\n"
+            )
+            stub.chmod(0o755)
+            env = dict(os.environ, PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}")
+            return subprocess.run(
+                [str(validate.UNATTENDED_LAUNCHER), "--agent", "owl", "-p", "two words"],
+                env=env, capture_output=True, text=True, check=False,
+            )
+
+    def test_launcher_refuses_old_versions(self):
+        for version in ("2.1.320", "2.1.99", "1.9.999", ""):
+            with self.subTest(version=version):
+                result = self.launch(version)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+
+    def test_launcher_passes_the_settings_and_arguments(self):
+        for version in ("2.1.321", "2.1.1000", "2.10.0"):
+            with self.subTest(version=version):
+                result = self.launch(version)
+                self.assertEqual(
+                    result.stdout.splitlines(),
+                    ["--settings", str(validate.UNATTENDED_SETTINGS), "--agent", "owl", "-p", "two words"],
+                )
+
+    def test_scripts_must_use_the_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "run.sh"
+            for line in ("claude -p hi", "exec claude -p hi", 'x="$(claude -p hi)"', "A=1 claude -p hi", "true && claude"):
+                with self.subTest(line=line):
+                    path.write_text(f"#!/bin/sh\n{line}\n")
+                    self.assertTrue(validate.check_script(path))
+            path.write_text("# claude\nscripts/claude-unattended.sh -p hi\ncat nest/claude/unattended.json\n")
+            self.assertEqual(validate.check_script(path), [])
 
 
 class DocLinks(unittest.TestCase):

@@ -18,6 +18,10 @@ Checks:
 - nest/claude/settings.json never allows git or gh wholesale, and keeps the
   deny rules that stop history rewrites, force pushes, pushes to main and
   hook bypasses. Settings-level rules are enforced, and subagents inherit them.
+- nest/claude/unattended.json turns on every key in REQUIRED_UNATTENDED, and
+  scripts/*.sh run Claude Code only through scripts/claude-unattended.sh, which
+  passes that file and refuses versions that ignore it (tests/ runs it against
+  a stub to hold that).
 - every repo-relative file path in a tracked *.md (in backticks or a markdown
   link) resolves to a real file. Stale references survived two manual
   cleanups; re-reading prose doesn't catch them, so it has to be mechanical.
@@ -43,6 +47,9 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 AGENTS_DIR = ROOT / "agents"
 CLAUDE_SETTINGS = ROOT / "nest" / "claude" / "settings.json"
+UNATTENDED_SETTINGS = ROOT / "nest" / "claude" / "unattended.json"
+SCRIPTS_DIR = ROOT / "scripts"
+UNATTENDED_LAUNCHER = SCRIPTS_DIR / "claude-unattended.sh"
 FLOCKS_DIR = ROOT / "flocks"
 # Plans name files that don't exist yet, and decisions record files that
 # have since gone (nest/kilo/, nest/spend.py), so the link check skips both.
@@ -81,6 +88,14 @@ REQUIRED_DENY = (
     "Bash(git filter-repo *)",
     "Bash(gh pr merge * --admin*)",
 )
+# Settings an unattended run depends on. They live in their own file, passed
+# with --settings: denyInsteadOfPrompting is ignored in a repo's
+# .claude/settings.json, and blockWritesOutsideWorkingDirectories takes
+# EnterWorktree away from attended sessions.
+REQUIRED_UNATTENDED = ("blockWritesOutsideWorkingDirectories", "denyInsteadOfPrompting")
+# The word `claude` on its own, in any position a command can take. Paths and
+# names such as nest/claude/ or claude-unattended.sh don't match.
+_CLAUDE_WORD = re.compile(r"(?<![\w./-])claude(?![\w./-])")
 
 
 def parse_frontmatter(text: str) -> dict[str, str]:
@@ -176,6 +191,26 @@ def check_claude_settings(path: Path) -> list[str]:
     return errors
 
 
+def check_unattended_settings(path: Path) -> list[str]:
+    try:
+        permissions = json.loads(path.read_text()).get("permissions", {})
+    except json.JSONDecodeError as e:
+        return [f"claude/{path.name}: invalid JSON: {e}"]
+    return [
+        f"claude/{path.name}: permissions.{key} must be true"
+        for key in REQUIRED_UNATTENDED
+        if permissions.get(key) is not True
+    ]
+
+
+def check_script(path: Path) -> list[str]:
+    return [
+        f"scripts/{path.name}:{number}: run Claude Code through scripts/{UNATTENDED_LAUNCHER.name}, not directly"
+        for number, line in enumerate(path.read_text().splitlines(), 1)
+        if not line.lstrip().startswith("#") and _CLAUDE_WORD.search(line)
+    ]
+
+
 def looks_like_repo_file(candidate: str) -> bool:
     if "*" in candidate or "<" in candidate or "://" in candidate:
         return False  # glob, <placeholder> or URL
@@ -251,7 +286,7 @@ def main() -> int:
     all_errors = []
 
     # A validator that can silently check nothing is worse than none.
-    for required in (AGENTS_DIR, CLAUDE_SETTINGS):
+    for required in (AGENTS_DIR, CLAUDE_SETTINGS, UNATTENDED_SETTINGS, UNATTENDED_LAUNCHER):
         if not required.exists():
             all_errors.append(f"{required.relative_to(Path(__file__).parent)}: missing")
     agent_paths = sorted(AGENTS_DIR.glob("*.md"))
@@ -263,6 +298,11 @@ def main() -> int:
 
     if CLAUDE_SETTINGS.exists():
         all_errors.extend(check_claude_settings(CLAUDE_SETTINGS))
+    if UNATTENDED_SETTINGS.exists():
+        all_errors.extend(check_unattended_settings(UNATTENDED_SETTINGS))
+    for path in sorted(SCRIPTS_DIR.glob("*.sh")):
+        if path != UNATTENDED_LAUNCHER:
+            all_errors.extend(check_script(path))
 
     flock_dirs = sorted(p for p in FLOCKS_DIR.glob("*") if p.is_dir()) if FLOCKS_DIR.exists() else []
     if not flock_dirs:
@@ -286,6 +326,7 @@ def main() -> int:
 
     print(f"agents: {len(agent_paths)} personas OK")
     print("nest/claude/settings.json: safe-git policy OK")
+    print("nest/claude/unattended.json: unattended guardrails OK")
     print(f"flocks: {len(flock_dirs)} OK ({', '.join(d.name for d in flock_dirs)})")
     print(f"docs: file references in {len(md_paths)} markdown files OK")
     return 0
