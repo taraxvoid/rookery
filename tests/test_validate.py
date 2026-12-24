@@ -43,10 +43,29 @@ class SafeGitPolicy(unittest.TestCase):
                 self.assertTrue(any(rule in e for e in errors), errors)
 
     def test_broad_allow_fails(self):
-        for rule in ("Bash", "Bash(git *)", "Bash(gh *)", "Bash(git push *)"):
+        for rule in (
+            "Bash", "Bash(*)", "Bash(g*)", "Bash(git *)", "Bash(git:*)", "Bash(gh *)",
+            "Bash(git push *)", "Bash(git push*)", "Bash(git push:*)", "Bash(gh api*)",
+        ):
             with self.subTest(rule=rule):
                 perms = dict(SETTINGS["permissions"], allow=SETTINGS["permissions"]["allow"] + [rule])
                 self.assertTrue(errors_for({"permissions": perms}))
+
+
+class ReadOnlyTools(unittest.TestCase):
+    def persona_errors(self, tools: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wren.md"
+            path.write_text(f"---\nname: wren\ntier: 0\ndescription: Reads.\nmodel: haiku\ntools: {tools}\n---\n")
+            return validate.check_file(path)
+
+    def test_read_tools_pass(self):
+        self.assertEqual(self.persona_errors("Read, Grep, Glob, WebFetch"), [])
+
+    def test_write_and_dispatch_tools_fail(self):
+        for tool in ("Edit", "Write", "NotebookEdit", "Agent", "Task", "Bash", "Bash(gitleaks*)"):
+            with self.subTest(tool=tool):
+                self.assertTrue(self.persona_errors(f"Read, {tool}"))
 
 
 class UnattendedRuns(unittest.TestCase):

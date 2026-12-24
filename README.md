@@ -49,7 +49,8 @@ Four rules carry the whole system:
 
 ### Tier 0: read and report
 
-Narrow single-purpose personas on free or near-free models. They read code,
+Narrow single-purpose personas on cheaper models (haiku, or sonnet where
+haiku tested worse). They read code,
 logs and metrics and report back to whoever dispatched them. They can't edit
 files, run arbitrary shell commands or change git or GitHub state.
 
@@ -98,7 +99,7 @@ unattended (taraxvoid/rookery#14). Until then, tier 3 is the operator.
 
 | Restriction | Where it's enforced |
 |---|---|
-| Tier-0 birds can't edit, run shell, dispatch or write anywhere | Each persona's Claude Code `tools:` line (no `Bash`, `Edit`, `Write`, `NotebookEdit` or `Task`), held there by `validate.py`. Unattended runs move to gh-aw: a read-only token, writes only through safe outputs ([0002](docs/decisions/0002-claude-copilot-gh-aw.md)) |
+| Tier-0 birds can't edit, run shell, dispatch or write anywhere | Each persona's Claude Code `tools:` line (no `Bash`, `Edit`, `Write`, `NotebookEdit`, `Agent` or `Task`), held there by `validate.py`. Unattended runs move to gh-aw: a read-only token, writes only through safe outputs ([0002](docs/decisions/0002-claude-copilot-gh-aw.md)) |
 | Scanners for a tier-0 bird (finch's `gitleaks`, `grype`) | They run in CI or a workflow step, never as the bird. Today only `gitleaks` runs (in `nest-validate.yml`); finch reading scanner output waits on its gh-aw workflow ([0002](docs/decisions/0002-claude-copilot-gh-aw.md)) |
 | Agents only run safe git commands | [`nest/claude/settings.json`](nest/claude/settings.json): an allowlist of git and `gh` commands plus deny rules for history rewrites, force pushes, pushes to `main`, hook bypasses and config changes. Run headless with `--permission-mode dontAsk` and anything off the list is refused |
 | Unattended runs never wait on a prompt or write outside the working directories | [`nest/claude/unattended.json`](nest/claude/unattended.json), passed by [`scripts/claude-unattended.sh`](scripts/claude-unattended.sh), which refuses Claude Code older than 2.1.321. The write block covers `Write`, `Edit` and `NotebookEdit`, not shell commands |
