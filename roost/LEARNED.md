@@ -62,3 +62,37 @@ session sees every persona and may delegate to it on its own. crow and raven
 descriptions now start with "Invoke only by name", held by `validate.py`, so
 ordinary implementation work stays in the main session. That steers the
 router; enforcement is still the settings rules and branch protection.
+
+## 2026-12-24: magpie against general-purpose, five questions
+
+**Zero runs again.** `scripts/persona-usage.py` showed no local runs of any of
+the six personas in 30 days, though `~/.claude/agents` is linked. Being available, and "Use proactively" in a description, did not get a
+persona used. The session that ran this test also carried a harness instruction
+not to spawn agents unless asked, which would explain it.
+
+**magpie on haiku loses the README's step 2; on sonnet it holds up.** Same
+prompts to both, answers worked out beforehand, code at fixed commits:
+
+| question | magpie (haiku) | general-purpose (opus) | magpie (sonnet) |
+|---|---|---|---|
+| where a default is hardcoded | right | right | not run |
+| bug hunt in a CI gate script | partial | right | right |
+| exports nothing else uses | partial, 9 of 11 | right | right |
+| trace one error message | right | right | not run |
+| which edits `validate.py` catches | right | right | not run |
+
+- Over the five, haiku magpie used about 185k tokens and 26 turns;
+  general-purpose used about 348k and 18.
+- Haiku's bug hunt found real bugs, then listed two areas as checked and fine
+  that were not. **Rule**: treat a haiku bird's "nothing here" as unproven.
+- Haiku counted any name match as a use. Sonnet, with the same read-only
+  tools, checked each match, so the miss was the model and not the lack of
+  Bash.
+- Limits: one run per question, scored by the session that wrote the
+  questions, not blind. The answer key for the exports question had nine
+  names; general-purpose found two more, which were checked and added before
+  magpie's answer came in.
+
+**Recommendation**: keep magpie, move it to `model: sonnet`, and have the
+operator's global `CLAUDE.md` name it for scoped code questions. Without that
+last step, expect zero runs again.
