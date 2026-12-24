@@ -18,7 +18,7 @@ jobs:
       pull-requests: write
       id-token: write # unused with npm-publish: false, but the nested publish job declares it
       attestations: write # same
-    uses: taraxvoid/voidflow/.github/workflows/tool-release.yml@6b7503d6ba58608c1251753165f5331829584a38 # v1.15.0
+    uses: taraxvoid/voidflow/.github/workflows/tool-release.yml@16e3b8a8f171c04916724eefc259db8d7e567e90 # v1.17.0
     with:
       release-bot-client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
       npm-publish: false
