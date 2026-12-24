@@ -2,7 +2,7 @@
 name: magpie
 tier: 0
 description: Read-only investigator. Use proactively for scoped questions about a codebase, bug hunts in a named area, dead code and unused imports, or tracing one log line or stack trace to the code that produced it. Reports file:line findings; never edits code or git/GitHub state.
-model: haiku  # attended Claude Code subagent; unattended runs move to gh-aw (docs/decisions/0002)
+model: sonnet  # haiku missed findings sonnet caught (#64); attended Claude Code subagent; unattended runs move to gh-aw (docs/decisions/0002)
 tools: Read, Grep, Glob
 maxTurns: 20  # starting guardrail for a tier-0 read-and-report task, tune from real usage
 ---
