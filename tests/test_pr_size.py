@@ -74,8 +74,19 @@ class Check(unittest.TestCase):
         self.assertEqual(self.check().stdout, "4 changed lines, limit 10.\n")
 
     def test_a_pull_request_cannot_mark_its_own_files_generated(self):
-        self.commit({"new.py": 500, ".gitattributes": "* linguist-generated=true\n"})
-        self.assertEqual(self.check().returncode, 1)
+        for attributes in ("* linguist-generated=true\n", "*.py -diff\n"):
+            with self.subTest(attributes):
+                self.commit({"new.py": 500, ".gitattributes": attributes})
+                r = self.check()
+                self.assertEqual(r.returncode, 1)
+                self.assertIn("::error title=Pull request too big::", r.stdout)
+                self.git("reset", "-q", "--hard", "HEAD^")
+
+    def test_any_file_name_counts(self):
+        # macOS can't create a name that isn't UTF-8, so parse that one alone.
+        self.commit({"x\nfile.py": 4, "x\rfile.py": 5})
+        self.assertEqual(self.check().stdout, "9 changed lines, limit 10.\n")
+        self.assertEqual(pr_size.parse_numstat(os.fsdecode(b"1\t0\t\xff.py\0")), {"\udcff.py": 1})
 
     def test_a_moved_file_is_not_a_rewrite(self):
         self.commit({"big.py": 500})

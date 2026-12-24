@@ -5,12 +5,13 @@ Counts added plus deleted lines between two commits. Lockfiles and files the
 *base* commit's .gitattributes marks `linguist-generated` don't count. The
 base's, so a pull request can't mark its own changes as generated.
 
-Stdlib only. Needs git 2.41+ (`check-attr --source` with a commit).
+Stdlib only. Needs git 2.41+ (`--attr-source`).
 
     python3 pr_size.py --base HEAD^1 --head HEAD --limit 400 [--warn]
 """
 
 import argparse
+import os
 import subprocess  # nosec B404: runs git only
 import sys
 from pathlib import PurePosixPath
@@ -36,8 +37,10 @@ TOP = 10
 
 
 def git(*args: str, stdin: str | None = None) -> str:
-    result = subprocess.run(["git", *args], input=stdin, capture_output=True, text=True, check=True)  # nosec B603, B607: no shell
-    return result.stdout
+    # Bytes, not text=True, which would turn a \r in a file name into \n.
+    data = None if stdin is None else os.fsencode(stdin)
+    result = subprocess.run(["git", *args], input=data, capture_output=True, check=True)  # nosec B603, B607: no shell
+    return os.fsdecode(result.stdout)
 
 
 def parse_numstat(out: str) -> dict[str, int]:
@@ -68,7 +71,8 @@ def measure(base: str, head: str) -> dict[str, int]:
     """Lines to review per path, without lockfiles and generated files."""
     # A commit id, so a value can't be read as a flag.
     base, head = (git("rev-parse", "--verify", "--end-of-options", f"{r}^{{commit}}").strip() for r in (base, head))
-    sizes = parse_numstat(git("diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", base, head))
+    # The base's attributes here too: `-diff` would make a file count as binary.
+    sizes = parse_numstat(git(f"--attr-source={base}", "diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", base, head))
     skip = generated(list(sizes), base)
     return {p: n for p, n in sizes.items() if n and p not in skip and PurePosixPath(p).name not in LOCKFILES}
 
