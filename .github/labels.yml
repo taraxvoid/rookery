@@ -60,3 +60,22 @@
 - name: "security"
   color: "B60205"
   description: "Security updates and findings"
+
+# Backlog triage: where an open issue stands, so a sweep can tell live work
+# from waiting and from polish at a glance. At most one per issue.
+
+- name: "tracking"
+  color: "5319E7"
+  description: "Umbrella for several issues or PRs; closes when its parts do."
+
+- name: "parked"
+  color: "D4C5F9"
+  description: "Real, but waiting on a named trigger (an upstream release, a pilot); a comment says which."
+
+- name: "research"
+  color: "C2E0C6"
+  description: "A spike or investigation; ends in a findings comment, not necessarily a PR."
+
+- name: "nice-to-have"
+  color: "EDEDED"
+  description: "Real but low value; first to drop in a backlog sweep."
