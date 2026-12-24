@@ -1,0 +1,52 @@
+name: PR size (reusable)
+
+# Fails an `agent-authored` pull request that changes too many lines to review
+# in one go. Pull requests without the label skip the job, which passes even
+# where the check is required. See CONVENTIONS.md for the caller workflow.
+on:
+  workflow_call:
+    inputs:
+      limit:
+        description: Most changed lines allowed, not counting lockfiles and generated files.
+        type: number
+        default: 400
+      warn-only:
+        description: Annotate the pull request instead of failing it.
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  size:
+    if: contains(github.event.pull_request.labels.*.name, 'agent-authored')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # The script comes from rookery at the commit the caller pinned, so the
+      # pull request being measured can't change it.
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: rookery
+          sparse-checkout: pr_size.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # The merge commit and its parents: HEAD^1 is the base branch.
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: caller
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Count changed lines
+        working-directory: caller
+        env:
+          LIMIT: ${{ inputs.limit }}
+          WARN: ${{ inputs.warn-only && '--warn' || '' }}
+        # -I: import nothing from the pull request's checkout.
+        run: python3 -I ../rookery/pr_size.py --base HEAD^1 --head HEAD --limit "$LIMIT" ${WARN:+"$WARN"}

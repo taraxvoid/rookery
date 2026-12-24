@@ -116,8 +116,28 @@ Agent-written PRs also get `agent-authored`, so the share of agent-written
 history stays visible over time instead of being asserted.
 
 Past roughly 300 changed lines (excluding lockfiles and generated output), stop
-and split the work, or open an issue proposing the plan. Guidance for now; a CI
-check is tracked separately.
+and split the work, or open an issue proposing the plan. The
+[`pr-size-reusable.yml`](.github/workflows/pr-size-reusable.yml) check fails an
+`agent-authored` PR past 400, which leaves some room over the guidance; other
+PRs aren't held to it. To add it to a repo:
+
+```yaml
+name: PR size
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions: {}
+jobs:
+  pr-size:
+    permissions:
+      contents: read
+    uses: taraxvoid/rookery/.github/workflows/pr-size-reusable.yml@<sha> # vX.Y.Z
+    with:
+      limit: 400 # the default; warn-only: true annotates instead of failing
+```
+
+Lockfiles don't count, nor do files that `.gitattributes` on the base branch
+marks `linguist-generated`.
 
 ## Escalation
 
