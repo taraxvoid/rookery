@@ -2,6 +2,9 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["keyring>=25"]
+#
+# [tool.uv]
+# exclude-newer = "3 days"
 # ///
 """Publish an amount-free spend containment summary to voidlight.
 

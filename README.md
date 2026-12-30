@@ -145,6 +145,9 @@ uvx keyring del rookery-openrouter OPENROUTER_API_KEY_TIER1
 uv run nest/report.py publish --dry-run
 ```
 
+`nest/report.py.lock` pins the script's dependencies by hash, and uv installs
+from it. To move them, run `uv lock --upgrade --script nest/report.py`.
+
 ## Working with GitHub
 
 Work enters through labels and is tracked through labels: nothing is picked up
