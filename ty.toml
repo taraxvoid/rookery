@@ -1,0 +1,10 @@
+[environment]
+python-version = "3.11"
+
+[src]
+# Tests load the scripts by path with importlib, which ty can't see through.
+exclude = ["tests"]
+
+[analysis]
+# Declared inline in nest/report.py and installed by uv when it runs.
+allowed-unresolved-imports = ["keyring", "keyring.**"]

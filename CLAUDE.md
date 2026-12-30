@@ -16,6 +16,9 @@ python3 -m unittest discover -s tests
 
 CI (`nest-validate.yml`) runs the same two plus gitleaks.
 
+After changing Python, also run `mise run lint` (ruff and ty, pinned in
+`mise.toml`). The scripts stay stdlib-only: neither tool is needed to run them.
+
 ## Rules that bite
 
 - `agents/` is live: `~/.claude/agents` links to the main checkout, so every

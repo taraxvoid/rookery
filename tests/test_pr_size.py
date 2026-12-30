@@ -98,7 +98,7 @@ class Check(unittest.TestCase):
         self.commit({"a\n::set-output name=x::y": 20})
         r = self.check()
         self.assertEqual(r.returncode, 1)
-        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("::set")], [])
+        self.assertEqual([line for line in r.stdout.splitlines() if line.startswith("::set")], [])
 
 
 if __name__ == "__main__":

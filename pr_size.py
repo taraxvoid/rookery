@@ -64,7 +64,7 @@ def generated(paths: list[str], base: str) -> set[str]:
         return set()
     out = git("check-attr", f"--source={base}", "-z", "--stdin", "linguist-generated", stdin="\0".join(paths) + "\0")
     fields = out.split("\0")
-    return {path for path, value in zip(fields[0::3], fields[2::3]) if value in ("set", "true")}
+    return {path for path, value in zip(fields[0::3], fields[2::3], strict=False) if value in ("set", "true")}
 
 
 def measure(base: str, head: str) -> dict[str, int]:
