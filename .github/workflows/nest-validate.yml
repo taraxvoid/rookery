@@ -25,6 +25,21 @@ jobs:
       - name: Tests
         run: python3 -m unittest discover -s tests
 
+  # ruff and ty, at the versions mise.toml pins.
+  python:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v5.1.1
+
+      - name: Lint, format and types
+        run: mise run lint
+
   secrets:
     runs-on: ubuntu-latest
     permissions:
