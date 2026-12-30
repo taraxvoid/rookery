@@ -45,7 +45,9 @@ def name_errors(labels: list[dict[str, str]]) -> list[str]:
     errors = [f"{x['name']!r}: use lowercase words joined by hyphens" for x in labels if not _NAME.match(x["name"])]
     # Old names predate the hyphen rule (e.g. "agent:ready"), but `was` is a
     # positional arg to `gh label edit`, so it must not parse as a flag.
-    errors += [f"{x['was']!r}: previous name must not start with '-'" for x in labels if (x.get("was") or "").startswith("-")]
+    errors += [
+        f"{x['was']!r}: previous name must not start with '-'" for x in labels if (x.get("was") or "").startswith("-")
+    ]
     names = [x["name"] for x in labels]
     errors += [f"{n!r}: declared twice" for n in sorted({n for n in names if names.count(n) > 1})]
     olds = {x["was"] for x in labels if x.get("was")}
@@ -56,7 +58,9 @@ def name_errors(labels: list[dict[str, str]]) -> list[str]:
 def existing_labels() -> set[str]:
     result = subprocess.run(
         ["gh", "label", "list", "--limit", "1000", "--json", "name"],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     return {label["name"] for label in json.loads(result.stdout)}
 

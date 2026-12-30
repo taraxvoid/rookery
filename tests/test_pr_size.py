@@ -32,7 +32,11 @@ class Check(unittest.TestCase):
             **os.environ,
             "GIT_CONFIG_GLOBAL": os.devnull,
             "GIT_CONFIG_SYSTEM": os.devnull,
-            **{f"GIT_{who}_{k}": v for who in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "t"), ("EMAIL", "t@example.com"))},
+            **{
+                f"GIT_{who}_{k}": v
+                for who in ("AUTHOR", "COMMITTER")
+                for k, v in (("NAME", "t"), ("EMAIL", "t@example.com"))
+            },
         }
         self.git("init", "-q")
         self.commit({"app.py": 1, ".gitattributes": "gen/* linguist-generated=true\n"})
@@ -50,8 +54,21 @@ class Check(unittest.TestCase):
 
     def check(self, *args, limit=10):
         return subprocess.run(  # nosec B603: no shell, fixed script
-            [sys.executable, str(ROOT / "pr_size.py"), "--base", "HEAD^1", "--head", "HEAD", "--limit", str(limit), *args],
-            cwd=self.repo, env=self.env, capture_output=True, text=True,
+            [
+                sys.executable,
+                str(ROOT / "pr_size.py"),
+                "--base",
+                "HEAD^1",
+                "--head",
+                "HEAD",
+                "--limit",
+                str(limit),
+                *args,
+            ],
+            cwd=self.repo,
+            env=self.env,
+            capture_output=True,
+            text=True,
         )
 
     def test_at_the_limit_passes_and_one_more_fails(self):
