@@ -67,8 +67,10 @@ def vendor_cards(cards: list[dict], merchants: list[str]) -> list[dict]:
     """Active virtual cards locked to, or nicknamed after, one of the vendors."""
     wanted = {m.lower() for m in merchants}
     return [
-        c for c in cards
-        if c.get("status") == "active" and c.get("type") == "virtual"
+        c
+        for c in cards
+        if c.get("status") == "active"
+        and c.get("type") == "virtual"
         and (_merchant(c) in wanted or (c.get("nickname") or "").lower().split("-")[0] in wanted)
     ]
 

@@ -1,0 +1,9 @@
+# Lint tools for the Python here; Renovate bumps them. The scripts themselves
+# need none of this.
+[tools]
+ruff = "0.17.8"
+ty = "1.5.0"
+
+[tasks.lint]
+description = "Lint, format-check and type-check the Python"
+run = ["ruff check", "ruff format --check", "ty check"]

@@ -64,7 +64,7 @@ def generated(paths: list[str], base: str) -> set[str]:
         return set()
     out = git("check-attr", f"--source={base}", "-z", "--stdin", "linguist-generated", stdin="\0".join(paths) + "\0")
     fields = out.split("\0")
-    return {path for path, value in zip(fields[0::3], fields[2::3]) if value in ("set", "true")}
+    return {path for path, value in zip(fields[0::3], fields[2::3], strict=False) if value in ("set", "true")}
 
 
 def measure(base: str, head: str) -> dict[str, int]:
@@ -72,7 +72,9 @@ def measure(base: str, head: str) -> dict[str, int]:
     # A commit id, so a value can't be read as a flag.
     base, head = (git("rev-parse", "--verify", "--end-of-options", f"{r}^{{commit}}").strip() for r in (base, head))
     # The base's attributes here too: `-diff` would make a file count as binary.
-    sizes = parse_numstat(git(f"--attr-source={base}", "diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", base, head))
+    sizes = parse_numstat(
+        git(f"--attr-source={base}", "diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", base, head)
+    )
     skip = generated(list(sizes), base)
     return {p: n for p, n in sizes.items() if n and p not in skip and PurePosixPath(p).name not in LOCKFILES}
 

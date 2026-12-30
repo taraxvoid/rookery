@@ -56,7 +56,13 @@ FLOCKS_DIR = ROOT / "flocks"
 LINK_CHECK_SKIP = (ROOT / "docs" / "plans", ROOT / "docs" / "decisions")
 # flock.toml schema: key -> (type, required). Unknown keys fail, so a typo
 # can't silently drop a setting.
-FLOCK_KEYS = {"name": (str, True), "operator": (str, True), "repos": (list, True), "runners": (dict, False), "github_app": (dict, False)}
+FLOCK_KEYS = {
+    "name": (str, True),
+    "operator": (str, True),
+    "repos": (list, True),
+    "runners": (dict, False),
+    "github_app": (dict, False),
+}
 FLOCK_RUNNER_KEYS = {"self_hosted": bool, "label": str}
 FLOCK_APP_KEYS = {"name": str, "client_id_variable": str, "private_key_secret": str, "status": str}
 _REPO_SLUG = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
@@ -137,9 +143,7 @@ def check_file(path: Path) -> list[str]:
             errors.append(f"{path.name}: missing required field '{field}'")
 
     if "name" in fields and fields["name"] != path.stem:
-        errors.append(
-            f"{path.name}: frontmatter name '{fields['name']}' != filename '{path.stem}'"
-        )
+        errors.append(f"{path.name}: frontmatter name '{fields['name']}' != filename '{path.stem}'")
 
     tier = fields.get("tier")
     if tier not in ("0", "1", "2", "3"):
@@ -151,9 +155,7 @@ def check_file(path: Path) -> list[str]:
     if is_readonly(fields):
         tools = fields.get("tools")
         if not tools:
-            errors.append(
-                f"{path.name}: read-only persona must set 'tools:' explicitly (no implicit full access)"
-            )
+            errors.append(f"{path.name}: read-only persona must set 'tools:' explicitly (no implicit full access)")
         else:
             if has_any_bash(tools):
                 errors.append(
@@ -162,9 +164,7 @@ def check_file(path: Path) -> list[str]:
                 )
             for disallowed in DISALLOWED_FOR_READONLY:
                 if disallowed in tools:
-                    errors.append(
-                        f"{path.name}: read-only persona must not have '{disallowed}' in tools"
-                    )
+                    errors.append(f"{path.name}: read-only persona must not have '{disallowed}' in tools")
 
     elif not fields.get("description", "").startswith(EXPLICIT_ONLY_PREFIX):
         errors.append(
@@ -327,7 +327,8 @@ def main() -> int:
         all_errors.extend(check_flock(flock_dir))
 
     md_paths = [
-        p for p in sorted(ROOT.rglob("*.md"))
+        p
+        for p in sorted(ROOT.rglob("*.md"))
         if not {".git", ".venv", "node_modules"} & set(p.parts)
         and not any(p.is_relative_to(skip) for skip in LINK_CHECK_SKIP)
     ]

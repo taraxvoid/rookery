@@ -214,7 +214,8 @@ before starting.
   attended session in that repo. A bird that needs a scratch path outside the
   project gets it with `--add-dir`.
 - **Checks**: `python3 validate.py` and `python3 -m unittest discover -s tests`.
-  Both are stdlib only.
+  Both are stdlib only. `mise run lint` lints and type-checks the Python (ruff,
+  ty).
 
 ### Is a persona earning its file?
 

@@ -44,8 +44,16 @@ class SafeGitPolicy(unittest.TestCase):
 
     def test_broad_allow_fails(self):
         for rule in (
-            "Bash", "Bash(*)", "Bash(g*)", "Bash(git *)", "Bash(git:*)", "Bash(gh *)",
-            "Bash(git push *)", "Bash(git push*)", "Bash(git push:*)", "Bash(gh api*)",
+            "Bash",
+            "Bash(*)",
+            "Bash(g*)",
+            "Bash(git *)",
+            "Bash(git:*)",
+            "Bash(gh *)",
+            "Bash(git push *)",
+            "Bash(git push*)",
+            "Bash(git push:*)",
+            "Bash(gh api*)",
         ):
             with self.subTest(rule=rule):
                 perms = dict(SETTINGS["permissions"], allow=SETTINGS["permissions"]["allow"] + [rule])
@@ -96,7 +104,10 @@ class UnattendedRuns(unittest.TestCase):
             env = dict(os.environ, PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}")
             return subprocess.run(
                 [str(validate.UNATTENDED_LAUNCHER), "--agent", "owl", "-p", "two words"],
-                env=env, capture_output=True, text=True, check=False,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
             )
 
     def test_launcher_refuses_old_versions(self):
@@ -118,7 +129,13 @@ class UnattendedRuns(unittest.TestCase):
     def test_scripts_must_use_the_launcher(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "run.sh"
-            for line in ("claude -p hi", "exec claude -p hi", 'x="$(claude -p hi)"', "A=1 claude -p hi", "true && claude"):
+            for line in (
+                "claude -p hi",
+                "exec claude -p hi",
+                'x="$(claude -p hi)"',
+                "A=1 claude -p hi",
+                "true && claude",
+            ):
                 with self.subTest(line=line):
                     path.write_text(f"#!/bin/sh\n{line}\n")
                     self.assertTrue(validate.check_script(path))
@@ -226,7 +243,9 @@ class WriteCapablePersona(unittest.TestCase):
     def check(self, description: str) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rook.md"
-            path.write_text(f"---\nname: rook\ntier: 1\ndescription: {description}\nmodel: sonnet\ntools: Read, Edit, Bash\n---\n")
+            path.write_text(
+                f"---\nname: rook\ntier: 1\ndescription: {description}\nmodel: sonnet\ntools: Read, Edit, Bash\n---\n"
+            )
             return validate.check_file(path)
 
     def test_explicit_only_description_passes(self):
@@ -266,7 +285,7 @@ class Flocks(unittest.TestCase):
         self.assertTrue(any("!= directory" in e for e in self.check(self.GOOD, name="other")))
 
     def test_unknown_key_fails(self):
-        self.assertTrue(any("unknown key 'lables'" in e for e in self.check(self.GOOD + 'lables = []\n')))
+        self.assertTrue(any("unknown key 'lables'" in e for e in self.check(self.GOOD + "lables = []\n")))
 
     def test_unknown_nested_key_fails(self):
         errors = self.check(self.GOOD + '[runners]\nself_hosted = true\nlable = "x"\n')

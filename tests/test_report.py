@@ -15,7 +15,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 _errors = types.SimpleNamespace(KeyringError=Exception)
-sys.modules.setdefault("keyring", types.SimpleNamespace(get_password=lambda *a: None, set_password=lambda *a: None, errors=_errors))
+sys.modules.setdefault(
+    "keyring", types.SimpleNamespace(get_password=lambda *a: None, set_password=lambda *a: None, errors=_errors)
+)
 sys.modules.setdefault("keyring.errors", _errors)
 _spec = importlib.util.spec_from_file_location("report", Path(__file__).parent.parent / "nest" / "report.py")
 report = importlib.util.module_from_spec(_spec)
@@ -51,9 +53,16 @@ class CardSummary(unittest.TestCase):
             card("Cloudflare", "old", status="cancelled"),
         ]
         s = report.card_summary(cards, 1, MERCHANTS)
-        self.assertEqual(s, {
-            "total": 3, "merchantLocked": 3, "capped": 3, "capCoversGuardrails": None, "declines30d": 1,
-        })
+        self.assertEqual(
+            s,
+            {
+                "total": 3,
+                "merchantLocked": 3,
+                "capped": 3,
+                "capCoversGuardrails": None,
+                "declines30d": 1,
+            },
+        )
 
     def test_weekly_and_daily_caps_are_normalised_to_monthly(self):
         self.assertAlmostEqual(report.monthly_cap_usd(card(cents=1000, interval="weekly")), 10 * 52 / 12)

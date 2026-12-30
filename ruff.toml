@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py311" # nest/report.py runs on 3.11 and up
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+# The formatter wraps code; what it leaves long is prose in strings and docstrings.
+ignore = ["E501"]

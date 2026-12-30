@@ -16,7 +16,7 @@ import argparse
 import json
 import sys
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,7 +73,7 @@ def main() -> int:
         print(f"no transcripts at {args.projects}", file=sys.stderr)
         return 1
 
-    since = datetime.now(timezone.utc) - timedelta(days=args.days)
+    since = datetime.now(UTC) - timedelta(days=args.days)
     stats = scan(args.projects, since)
 
     print(f"subagent runs in the last {args.days} days")
